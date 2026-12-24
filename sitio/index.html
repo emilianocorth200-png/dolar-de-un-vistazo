@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="es-MX"><head><meta charset="utf-8">
 <title>Dólar de un vistazo</title>
-<meta name="claude:search" content="App minimalista del tipo de cambio del dólar en pesos mexicanos. Dice en una frase si el dólar está más caro, más barato o casi igual que el día hábil anterior y cuánto cambia un monto. Fondo negro con una gráfica de color a todo lo ancho que se arrastra para ver otros días. Parecida a una app de clima de una sola respuesta.">
+<meta name="claude:search" content="App minimalista del tipo de cambio del dólar en pesos mexicanos. Dice en una frase si el dólar está caro, normal o barato frente a los últimos tres meses, o frente al precio de la última compra que escribe la persona. Fondo negro con una gráfica de color que se desliza para ver otros días.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0c0c0c">
 <meta name="apple-mobile-web-app-title" content="Dólar">
-<meta name="description" content="¿El dólar está más caro o más barato? Una frase y listo.">
+<meta name="description" content="¿El dólar está caro o barato? Una frase y listo.">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@800&display=swap">
@@ -43,6 +43,9 @@ h1{font:800 clamp(56px,15vw,128px)/.92 "Sofia Sans Condensed","Arial Narrow",san
 .graf svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .graf path{fill:var(--c);transition:fill .25s}
 #punto{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--ink);border:4px solid #0c0c0c;pointer-events:none}
+#linea{position:absolute;left:0;right:0;border-top:2px dashed #f6f4ef;pointer-events:none}
+#linea[hidden]{display:none}
+#linea span{position:absolute;left:max(5vw,20px);bottom:6px;background:#0c0c0c;padding:2px 8px;border-radius:6px;font-size:14px;font-variant-numeric:tabular-nums}
 #dia{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
 .graf:has(:focus-visible){outline:3px solid var(--ink);outline-offset:-3px}
 .pie{background:var(--c);color:#0c0c0c;transition:background .25s;padding:0 max(5vw,20px) 22px}
@@ -52,18 +55,19 @@ h1{font:800 clamp(56px,15vw,128px)/.92 "Sofia Sans Condensed","Arial Narrow",san
 .fila label,.fila span{display:block;font-size:14px}
 .fila b,.fila input{font-size:clamp(17px,4.6vw,24px);font-weight:600;font-variant-numeric:tabular-nums}
 .fila input{width:100%;min-height:44px;margin:-6px 0;padding:0;border:0;border-bottom:2px dashed #0c0c0c;border-radius:0;background:none;color:#0c0c0c}
+.fila input::placeholder{color:#0c0c0c;opacity:.75;font-weight:400;font-size:16px}
 .fila input:focus-visible{outline:0;border-bottom-style:solid}#hoy:focus-visible{outline-color:#0c0c0c}
 .legal{font-size:14px;margin:18px 0 0;max-width:60em}
 </style>
-<div class="graf"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="area"/></svg><div id="punto" hidden></div><input id="dia" type="range" aria-label="Día que se muestra"></div>
+<div class="graf"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="area"/></svg><div id="linea" hidden><span></span></div><div id="punto" hidden></div><input id="dia" type="range" aria-label="Día que se muestra"></div>
 <section class="pie">
 <div class="ayuda"><span id="ayuda">Desliza la gráfica para ver otros días</span><button id="hoy" hidden>Volver al último</button></div>
-<div class="fila"><div><label for="monto">Dólares</label><input id="monto" inputmode="numeric" autocomplete="off" value="1,000"></div><div><span>En una semana</span><b id="sem">–</b></div><div><span>En un mes</span><b id="mes">–</b></div></div>
-<p class="legal">Tipo de cambio FIX del Banco de México, solo como referencia. Tu banco o casa de cambio te dará otro precio.</p>
+<div class="fila"><div><label for="monto">Dólares</label><input id="monto" inputmode="numeric" autocomplete="off" value="1,000"></div><div><label for="mio" id="mio-l">Última compra</label><input id="mio" inputmode="decimal" autocomplete="off" placeholder="¿A cuánto?"></div><div><span>En un mes</span><b id="mes">–</b></div></div>
+<p class="legal">Tipo de cambio FIX del Banco de México, solo como referencia. Tu banco o casa de cambio te dará otro precio, y lo que pagaste en tu última compra puede incluir su margen. Que esté caro o barato describe los últimos 3 meses; no dice qué hará después. Lo que escribes se queda en tu celular.</p>
 </section></main>
 <script>
 {
-const $=i=>document.getElementById(i),VENTANA=45,IGUAL=.001; // menos de 0.1 % = casi igual
+const $=i=>document.getElementById(i),VENTANA=64,IGUAL=.001,CARO=.75,BARATO=.25; // caro: más alto que 75 % de los días de los 3 meses previos
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const peso=(n,d=2)=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',currencyDisplay:'narrowSymbol',minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
@@ -72,40 +76,51 @@ const fecha=s=>{const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d)};
 const largo=f=>`${f.getDate()} de ${MES[f.getMonth()]}`;
 const leer=(k,d)=>{try{return localStorage.getItem(k)||d}catch{return d}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 let S=[],i=0,ini=0,modo=leer('modo','compro'),monto=+leer('monto',1000)||1000;
+const vale=x=>x>=5&&x<=100?x:0,mio={compro:vale(+leer('mio-compro',0)),recibo:vale(+leer('mio-recibo',0))};
 const hace=f=>{for(let j=i;j>=0;j--)if(S[j].f<=f)return S[j]};
 const cambio=r=>{if(!r)return'–';const x=(S[i].v-r.v)*monto;return Math.abs(x)<.005?'Igual':(x>0?'+':'−')+cant(Math.abs(x))};
-const contexto=dir=>{
-  let j=i-1;while(j>=0&&(dir>0?S[j].v<S[i].v:S[j].v>S[i].v))j--;
-  if(i-j<4)return'';
-  const q=dir>0?'más alto':'más bajo';
-  return j<0?`Es el ${q} desde que hay datos aquí.`:`Es el ${q} desde el ${largo(S[j].f)}.`};
+const mesAntes=(f,n)=>new Date(f.getFullYear(),f.getMonth()-n,Math.min(f.getDate(),new Date(f.getFullYear(),f.getMonth()-n+1,0).getDate()));
+// compara el día i con los 3 meses anteriores, sin contarlo a él
+function normal(){
+  const de=mesAntes(S[i].f,3),w=S.slice(0,i).filter(s=>s.f>=de).map(s=>s.v),v=S[i].v;
+  const prom=w.reduce((t,x)=>t+x,0)/w.length,pos=w.filter(x=>x<v).length/w.length;
+  return{prom,nivel:pos>=CARO&&v>prom?1:pos<=BARATO&&v<prom?-1:0}}
 function pinta(){
-  const a=S[i],b=S[i-1],dif=a.v-b.v,dir=Math.abs(dif/b.v)<IGUAL?0:Math.sign(dif),t=new Date(),ay=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1);
-  const esHoy=a.f.toDateString()===t.toDateString();
-  const ref=esHoy&&b.f.toDateString()===ay.toDateString()?'ayer':'el '+DIAS[b.f.getDay()],recibe=modo==='recibo',x=cant(Math.abs(dif)*monto);
-  $('app').className=dir>0?'sube':dir<0?'baja':'';
-  $('frase').textContent=(dir?recibe?(dir>0?'Rinde más':'Rinde menos'):(dir>0?'Más caro':'Más barato'):'Casi igual')+` que ${ref}.`;
-  $('detalle').textContent=Math.abs(dif)*monto<.005?`${num(monto)} dólares valen lo mismo.`:recibe?`Por ${num(monto)} dólares recibes ${x} ${dif>0?'más':'menos'}.`:`Comprar ${num(monto)} dólares cuesta ${x} ${dif>0?'más':'menos'}.`;
-  const viejo=i===S.length-1&&(t-a.f)/864e5>6;$('nota').textContent=viejo?`Ojo: el último dato es del ${largo(a.f)}.`:dir?contexto(dir):'';
+  const a=S[i],fin=i===S.length-1,t=new Date(),esHoy=a.f.toDateString()===t.toDateString(),recibe=modo==='recibo',N=num(monto);
+  const{prom,nivel}=normal(),yo=fin?mio[modo]:0,base=yo||prom,d=a.v-base,x=cant(Math.abs(d)*monto),nada=Math.abs(d)*monto<.5;
+  const dir=yo?(Math.abs(d/yo)<IGUAL?0:Math.sign(d)):nivel,k=dir+1;
+  $('app').className=['baja','','sube'][k];
+  const F=yo?(recibe?['Rinde menos que tu último cambio.','Rinde igual que tu último cambio.','Rinde más que tu último cambio.']:['Más barato que tu última compra.','Igual que tu última compra.','Más caro que tu última compra.'])
+    :recibe?(fin?['Rinde menos de lo normal.','Rinde lo normal.','Rinde más de lo normal.']:['Rendía menos de lo normal.','Rendía lo normal.','Rendía más de lo normal.'])
+    :fin?['Está barato.','Está normal.','Está caro.']:['Estaba barato.','Estaba normal.','Estaba caro.'];
+  $('frase').textContent=F[k];
+  const mas=d>0?'más':'menos',contra=yo?'':fin?' que el promedio de los últimos 3 meses':' que el promedio de los 3 meses previos';
+  const verbo=recibe?`Por ${N} dólares ${fin?'recibes':'recibías'}`:yo?`Ahora ${N} dólares cuestan`:`Comprar ${N} dólares ${fin?'cuesta':'costaba'}`;
+  $('detalle').textContent=(yo?`${recibe?'Cambiaste':'Compraste'} a ${peso(yo)}. `:'')+(nada||yo&&!dir?`${verbo} casi lo mismo${contra}.`:`${verbo} ${x} ${mas}${contra}.`);
+  const c=a.v-S[i-1].v,ct=Math.round(Math.abs(c)*100),cuando=esHoy?'Hoy':`El ${DIAS[a.f.getDay()]}`;
+  const mov=ct?`${cuando} ${c>0?'subió':'bajó'} ${ct} centavo${ct>1?'s':''}.`:`${cuando} casi no se movió.`;
+  $('nota').textContent=fin&&(t-a.f)/864e5>6?`Ojo: el último dato es del ${largo(a.f)}.`:(yo?`Frente a los últimos 3 meses está ${['barato','normal','caro'][nivel+1]}. `:'')+mov;
   $('precio').innerHTML='';$('precio').append(peso(a.v),Object.assign(document.createElement('small'),{textContent:`${DIAS[a.f.getDay()].slice(0,3)} ${a.f.getDate()} ${MES[a.f.getMonth()].slice(0,3)}`}));
-  $('sem').textContent=cambio(hace(new Date(a.f.getFullYear(),a.f.getMonth(),a.f.getDate()-7)));
-  const u=new Date(a.f.getFullYear(),a.f.getMonth(),0).getDate();
-  $('mes').textContent=cambio(hace(new Date(a.f.getFullYear(),a.f.getMonth()-1,Math.min(a.f.getDate(),u))));
+  $('mes').textContent=cambio(hace(mesAntes(a.f,1)));
   for(const m of['compro','recibo'])$(m).setAttribute('aria-pressed',m===modo);
   $('punto').style.left=`clamp(12px,${X(i)}%,calc(100% - 12px))`;$('punto').style.top=Y(a.v)+'%';$('punto').hidden=false;
+  $('linea').style.top=Math.max(4,Math.min(92,Y(base)))+'%';$('linea').hidden=false;$('linea').firstElementChild.textContent=yo?`${recibe?'Tu cambio':'Tu compra'} ${peso(yo)}`:`Promedio ${peso(prom)}`;
   $('dia').value=i;$('dia').setAttribute('aria-valuetext',`${largo(a.f)}, ${peso(a.v)}`);
-  const fin=i===S.length-1;$('hoy').hidden=fin;$('ayuda').textContent=fin?'Desliza la gráfica para ver otros días':'Así estaba ese día';
+  $('hoy').hidden=fin;$('ayuda').textContent=fin?'Desliza la gráfica para ver otros días':'Así estaba ese día';
 }
+const campo=()=>{$('mio').value=mio[modo]?mio[modo].toFixed(2):'';$('mio-l').textContent=modo==='recibo'?'Último cambio':'Última compra'};
 let lo,hi;const X=k=>(k-ini)/(S.length-1-ini)*100,Y=v=>12+(hi-v)/(hi-lo)*68;
 function arranca(d){
   S=d.map(([f,v])=>({f:fecha(f),v:+v}));i=S.length-1;ini=Math.max(1,S.length-VENTANA);
   const w=S.slice(ini).map(s=>s.v);lo=Math.min(...w);hi=Math.max(...w);
   $('area').setAttribute('d','M0 101L'+S.slice(ini).map((s,k)=>`${X(ini+k)} ${Y(s.v)}`).join('L')+'L100 101Z');
-  Object.assign($('dia'),{min:ini,max:i,step:1});$('monto').value=num(monto);pinta();
+  Object.assign($('dia'),{min:ini,max:i,step:1});$('monto').value=num(monto);campo();pinta();
   $('dia').addEventListener('input',e=>{i=+e.target.value;pinta()});
   $('hoy').addEventListener('click',()=>{i=S.length-1;pinta();$('dia').focus({preventScroll:true})});
-  for(const m of['compro','recibo'])$(m).addEventListener('click',()=>{modo=m;guardar('modo',m);pinta()});
+  for(const m of['compro','recibo'])$(m).addEventListener('click',()=>{modo=m;guardar('modo',m);campo();pinta()});
   $('monto').addEventListener('input',e=>{const n=+e.target.value.replace(/\D/g,'').slice(0,7);e.target.value=n?num(n):'';if(n){monto=n;guardar('monto',n);pinta()}});
+  $('mio').addEventListener('input',e=>{e.target.value=e.target.value.replace(',','.').replace(/[^\d.]/g,'').slice(0,7);mio[modo]=vale(+e.target.value);guardar('mio-'+modo,mio[modo]);i=S.length-1;pinta()});
+  $('mio').addEventListener('blur',campo);
   $('monto').addEventListener('blur',e=>e.target.value=num(monto));
 }
 fetch('fix.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(arranca).catch(()=>{$('frase').textContent='No hay dato.';$('detalle').textContent='No se pudo cargar el tipo de cambio. Vuelve a abrir la app en un momento.'});
