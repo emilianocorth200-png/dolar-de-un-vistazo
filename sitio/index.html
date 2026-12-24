@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es-MX"><head><meta charset="utf-8">
+<title>Dólar de un vistazo</title>
+<meta name="claude:search" content="App minimalista del tipo de cambio del dólar en pesos mexicanos. Dice en una frase si el dólar está más caro, más barato o casi igual que el día hábil anterior y cuánto cambia un monto. Fondo negro con una gráfica de color a todo lo ancho que se arrastra para ver otros días. Parecida a una app de clima de una sola respuesta.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c0c0c">
+<meta name="apple-mobile-web-app-title" content="Dólar">
+<meta name="description" content="¿El dólar está más caro o más barato? Una frase y listo.">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c0c0c;--ink:#f6f4ef;--dim:#aaa69d;--c:#cfcac0}
+.sube{--c:#ff5a36}.baja{--c:#8fb8ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+main{min-height:100%;display:flex;flex-direction:column}
+</style></head><body><main id="app">
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px max(5vw,20px) 0}
+.modo{display:flex;background:#222;border-radius:99px;padding:3px}
+.modo button{border:0;background:none;border-radius:99px;min-height:44px;padding:0 18px;color:var(--dim);cursor:pointer}
+.modo [aria-pressed=true]{background:var(--ink);color:#0c0c0c;font-weight:600}
+#precio{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#precio small{display:block;font-weight:400;color:var(--dim);font-size:14px}
+.voz{padding:clamp(28px,6vh,64px) max(5vw,20px) 24px}
+h1{font:800 clamp(56px,15vw,128px)/.92 "Sofia Sans Condensed","Arial Narrow",sans-serif;letter-spacing:-.015em;margin:0 0 20px;max-width:9em;text-wrap:balance}
+.voz p{margin:0;font-size:clamp(18px,2.4vw,22px);max-width:34em}
+#nota{color:var(--dim);margin-top:6px!important}
+</style>
+<header>
+<div class="modo" role="group" aria-label="Qué haces con dólares"><button id="compro" aria-pressed="true">Compro</button><button id="recibo" aria-pressed="false">Recibo</button></div>
+<div id="precio"></div>
+</header>
+<section class="voz" aria-live="polite"><h1 id="frase">Un segundo…</h1><p id="detalle"></p><p id="nota"></p></section>
+<style>
+.graf{position:relative;flex:1 0 210px;margin-top:auto;touch-action:pan-y}
+.graf svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.graf path{fill:var(--c);transition:fill .25s}
+#punto{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--ink);border:4px solid #0c0c0c;pointer-events:none}
+#dia{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.graf:has(:focus-visible){outline:3px solid var(--ink);outline-offset:-3px}
+.pie{background:var(--c);color:#0c0c0c;transition:background .25s;padding:0 max(5vw,20px) 22px}
+.ayuda{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;font-size:15px}
+#hoy{border:0;background:#0c0c0c;color:var(--ink);border-radius:99px;min-height:44px;padding:0 18px;cursor:pointer}
+.fila{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;border-top:2px solid #0c0c0c;padding-top:14px}
+.fila label,.fila span{display:block;font-size:14px}
+.fila b,.fila input{font-size:clamp(17px,4.6vw,24px);font-weight:600;font-variant-numeric:tabular-nums}
+.fila input{width:100%;min-height:44px;margin:-6px 0;padding:0;border:0;border-bottom:2px dashed #0c0c0c;border-radius:0;background:none;color:#0c0c0c}
+.fila input:focus-visible{outline:0;border-bottom-style:solid}#hoy:focus-visible{outline-color:#0c0c0c}
+.legal{font-size:14px;margin:18px 0 0;max-width:60em}
+</style>
+<div class="graf"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="area"/></svg><div id="punto" hidden></div><input id="dia" type="range" aria-label="Día que se muestra"></div>
+<section class="pie">
+<div class="ayuda"><span id="ayuda">Desliza la gráfica para ver otros días</span><button id="hoy" hidden>Volver al último</button></div>
+<div class="fila"><div><label for="monto">Dólares</label><input id="monto" inputmode="numeric" autocomplete="off" value="1,000"></div><div><span>En una semana</span><b id="sem">–</b></div><div><span>En un mes</span><b id="mes">–</b></div></div>
+<p class="legal">Tipo de cambio FIX del Banco de México, solo como referencia. Tu banco o casa de cambio te dará otro precio.</p>
+</section></main>
+<script>
+{
+const $=i=>document.getElementById(i),VENTANA=45,IGUAL=.001; // menos de 0.1 % = casi igual
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const peso=(n,d=2)=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',currencyDisplay:'narrowSymbol',minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+const cant=n=>peso(n,n<100?2:0),num=n=>n.toLocaleString('es-MX');
+const fecha=s=>{const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d)};
+const largo=f=>`${f.getDate()} de ${MES[f.getMonth()]}`;
+const leer=(k,d)=>{try{return localStorage.getItem(k)||d}catch{return d}},guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+let S=[],i=0,ini=0,modo=leer('modo','compro'),monto=+leer('monto',1000)||1000;
+const hace=f=>{for(let j=i;j>=0;j--)if(S[j].f<=f)return S[j]};
+const cambio=r=>{if(!r)return'–';const x=(S[i].v-r.v)*monto;return Math.abs(x)<.005?'Igual':(x>0?'+':'−')+cant(Math.abs(x))};
+const contexto=dir=>{
+  let j=i-1;while(j>=0&&(dir>0?S[j].v<S[i].v:S[j].v>S[i].v))j--;
+  if(i-j<4)return'';
+  const q=dir>0?'más alto':'más bajo';
+  return j<0?`Es el ${q} desde que hay datos aquí.`:`Es el ${q} desde el ${largo(S[j].f)}.`};
+function pinta(){
+  const a=S[i],b=S[i-1],dif=a.v-b.v,dir=Math.abs(dif/b.v)<IGUAL?0:Math.sign(dif),t=new Date(),ay=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1);
+  const esHoy=a.f.toDateString()===t.toDateString();
+  const ref=esHoy&&b.f.toDateString()===ay.toDateString()?'ayer':'el '+DIAS[b.f.getDay()],recibe=modo==='recibo',x=cant(Math.abs(dif)*monto);
+  $('app').className=dir>0?'sube':dir<0?'baja':'';
+  $('frase').textContent=(dir?recibe?(dir>0?'Rinde más':'Rinde menos'):(dir>0?'Más caro':'Más barato'):'Casi igual')+` que ${ref}.`;
+  $('detalle').textContent=Math.abs(dif)*monto<.005?`${num(monto)} dólares valen lo mismo.`:recibe?`Por ${num(monto)} dólares recibes ${x} ${dif>0?'más':'menos'}.`:`Comprar ${num(monto)} dólares cuesta ${x} ${dif>0?'más':'menos'}.`;
+  const viejo=i===S.length-1&&(t-a.f)/864e5>6;$('nota').textContent=viejo?`Ojo: el último dato es del ${largo(a.f)}.`:dir?contexto(dir):'';
+  $('precio').innerHTML='';$('precio').append(peso(a.v),Object.assign(document.createElement('small'),{textContent:`${DIAS[a.f.getDay()].slice(0,3)} ${a.f.getDate()} ${MES[a.f.getMonth()].slice(0,3)}`}));
+  $('sem').textContent=cambio(hace(new Date(a.f.getFullYear(),a.f.getMonth(),a.f.getDate()-7)));
+  const u=new Date(a.f.getFullYear(),a.f.getMonth(),0).getDate();
+  $('mes').textContent=cambio(hace(new Date(a.f.getFullYear(),a.f.getMonth()-1,Math.min(a.f.getDate(),u))));
+  for(const m of['compro','recibo'])$(m).setAttribute('aria-pressed',m===modo);
+  $('punto').style.left=`clamp(12px,${X(i)}%,calc(100% - 12px))`;$('punto').style.top=Y(a.v)+'%';$('punto').hidden=false;
+  $('dia').value=i;$('dia').setAttribute('aria-valuetext',`${largo(a.f)}, ${peso(a.v)}`);
+  const fin=i===S.length-1;$('hoy').hidden=fin;$('ayuda').textContent=fin?'Desliza la gráfica para ver otros días':'Así estaba ese día';
+}
+let lo,hi;const X=k=>(k-ini)/(S.length-1-ini)*100,Y=v=>12+(hi-v)/(hi-lo)*68;
+function arranca(d){
+  S=d.map(([f,v])=>({f:fecha(f),v:+v}));i=S.length-1;ini=Math.max(1,S.length-VENTANA);
+  const w=S.slice(ini).map(s=>s.v);lo=Math.min(...w);hi=Math.max(...w);
+  $('area').setAttribute('d','M0 101L'+S.slice(ini).map((s,k)=>`${X(ini+k)} ${Y(s.v)}`).join('L')+'L100 101Z');
+  Object.assign($('dia'),{min:ini,max:i,step:1});$('monto').value=num(monto);pinta();
+  $('dia').addEventListener('input',e=>{i=+e.target.value;pinta()});
+  $('hoy').addEventListener('click',()=>{i=S.length-1;pinta();$('dia').focus({preventScroll:true})});
+  for(const m of['compro','recibo'])$(m).addEventListener('click',()=>{modo=m;guardar('modo',m);pinta()});
+  $('monto').addEventListener('input',e=>{const n=+e.target.value.replace(/\D/g,'').slice(0,7);e.target.value=n?num(n):'';if(n){monto=n;guardar('monto',n);pinta()}});
+  $('monto').addEventListener('blur',e=>e.target.value=num(monto));
+}
+fetch('fix.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(arranca).catch(()=>{$('frase').textContent='No hay dato.';$('detalle').textContent='No se pudo cargar el tipo de cambio. Vuelve a abrir la app en un momento.'});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// al volver a abrir la app, pide el dato nuevo
+let visto=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-visto>18e5)location.reload()});
+}
+</script></body></html>
