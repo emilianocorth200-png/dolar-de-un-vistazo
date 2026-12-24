@@ -1,6 +1,6 @@
 # Dólar de un vistazo
 
-Dice en una frase si el dólar está caro, normal o barato frente a los últimos 3 meses, o frente a tu última compra. Usa el tipo de cambio FIX del Banco de México, solo como referencia.
+Dice en una frase si el dólar está alto, normal o bajo frente a los últimos 3 meses, o frente a tu última compra. Usa el tipo de cambio FIX del Banco de México, solo como referencia.
 
 ## Ponerla en línea
 1. Saca un token gratuito en https://www.banxico.org.mx/SieAPIRest/service/v1/token
