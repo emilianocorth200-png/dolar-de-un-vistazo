@@ -23,20 +23,24 @@ main{min-height:100%;display:flex;flex-direction:column}
 </style></head><body><main id="app">
 <style>
 main{min-height:100dvh;overflow-x:clip}
-header{padding:22px max(6vw,22px) 0}
-#precio{color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums}
-.voz{padding:clamp(28px,7vh,72px) max(6vw,22px) 28px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px max(6vw,22px) 0}
+#precio{display:block;font-size:clamp(36px,10.5vw,60px);line-height:1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#fecha{display:block;margin-top:6px;color:var(--dim);font-size:15px}
+.modo{display:flex;background:#242424;border-radius:99px;padding:3px;flex:none}
+.modo button{border:0;background:none;border-radius:99px;min-height:44px;padding:0 16px;color:#cfcac0;cursor:pointer}
+.modo [aria-pressed=true]{background:var(--ink);color:#0c0c0c;font-weight:600}
+.voz{padding:clamp(24px,5.5vh,60px) max(6vw,22px) 28px}
 h1{font:800 clamp(64px,19vw,150px)/.9 "Sofia Sans Condensed","Arial Narrow",sans-serif;letter-spacing:-.015em;margin:0 0 18px;max-width:8em;text-wrap:balance}
 .voz p{margin:0;font-size:clamp(18px,2.4vw,22px);max-width:26em;text-wrap:pretty}
 #aviso{color:var(--dim);margin-top:8px!important}#aviso:empty{display:none}
 </style>
-<header><div id="precio"></div></header>
+<header><div><b id="precio">&nbsp;</b><span id="fecha"></span></div><div class="modo" role="group" aria-label="Qué haces con dólares"><button id="compro" aria-pressed="true">Compro</button><button id="recibo" aria-pressed="false">Vendo</button></div></header>
 <section class="voz" aria-live="polite"><h1 id="frase">Un segundo…</h1><p id="detalle"></p><p id="aviso"></p></section>
 <style>
 /* Abrir: 1) la gráfica se estira hacia arriba, 2) los datos entran por los lados. Cerrar: al revés. */
 .suelo{margin-top:auto}
 .graf{position:relative;height:28dvh;transition:height .55s cubic-bezier(.5,0,.2,1) .22s;touch-action:pan-y;cursor:pointer}
-.abierto .graf{height:33dvh;transition:height .7s cubic-bezier(.2,.8,.2,1);cursor:default}
+.abierto .graf{height:31dvh;transition:height .7s cubic-bezier(.2,.8,.2,1);cursor:default}
 .graf svg{position:absolute;inset:0;width:100%;height:calc(100% + 1px);display:block}
 .graf path{fill:var(--c);transition:fill .25s}
 #punto{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--ink);border:4px solid #0c0c0c;pointer-events:none}
@@ -53,11 +57,8 @@ h1{font:800 clamp(64px,19vw,150px)/.9 "Sofia Sans Condensed","Arial Narrow",sans
 .izq,.der{opacity:0;transition:transform .25s ease-in,opacity .25s}
 .izq{transform:translateX(-70vw)}.der{transform:translateX(70vw)}
 .abierto :is(.izq,.der){transform:none;opacity:1;transition:transform .6s cubic-bezier(.16,1,.3,1),opacity .35s;transition-delay:calc(.5s + var(--n,0)*.07s)}
-.alto{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px}
-#nota{font-weight:600}
-.modo{display:flex;background:#0c0c0c;border-radius:99px;padding:3px;flex:none}
-.modo button{border:0;background:none;border-radius:99px;min-height:44px;padding:0 15px;color:#cfcac0;cursor:pointer}
-.modo [aria-pressed=true]{background:var(--ink);color:#0c0c0c;font-weight:600}
+.alto{padding-top:6px}
+#nota{display:block;font-weight:600}
 .fila{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-top:18px}
 .fila label,.fila span{display:block;font-size:14px}
 .fila b,.fila input{font-size:clamp(17px,4.6vw,24px);font-weight:600;font-variant-numeric:tabular-nums}
@@ -78,9 +79,9 @@ h1{font:800 clamp(64px,19vw,150px)/.9 "Sofia Sans Condensed","Arial Narrow",sans
 <section class="suelo">
 <div class="graf" id="graf"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="area"/></svg><div id="linea" hidden><span></span></div><div id="punto" hidden></div><input id="dia" type="range" aria-label="Día que se muestra" disabled></div>
 <div class="pie"><div class="datos" id="datos">
-<div class="alto"><span class="izq" id="nota"></span><div class="modo der" role="group" aria-label="Qué haces con dólares"><button id="compro" aria-pressed="true">Compro</button><button id="recibo" aria-pressed="false">Recibo</button></div></div>
+<div class="alto"><span class="izq" id="nota"></span></div>
 <div class="fila"><div class="izq" style="--n:1"><label for="monto">Dólares</label><input id="monto" inputmode="numeric" autocomplete="off" value="1,000"></div><div class="der" style="--n:2"><label for="mio" id="mio-l">Última compra</label><input id="mio" inputmode="decimal" autocomplete="off" placeholder="¿A cuánto?"></div><div class="der" style="--n:1"><span>En un mes</span><b id="mes">–</b></div></div>
-<details class="como izq" style="--n:3"><summary>¿Cómo lo calculamos?</summary><p>Comparamos el FIX de hoy con los de los últimos 3 meses. Está alto si supera por lo menos al 75% de esos días, y bajo si queda por debajo de al menos el 75%. Describe lo que ya pasó: no dice cuánto debería valer el dólar ni qué hará después.</p><p>El FIX es del Banco de México y es solo una referencia. Tu banco o casa de cambio te dará otro precio, y lo que pagaste en tu última compra puede incluir su margen. Lo que escribes se queda en tu celular.</p></details>
+<details class="como izq" style="--n:3"><summary>¿Cómo lo calculamos?</summary><p>Comparamos el FIX de hoy con los de los últimos 3 meses. Está alto si supera por lo menos al 75% de esos días, y bajo si queda por debajo de al menos el 75%. Describe lo que ya pasó: no dice cuánto debería valer el dólar ni qué hará después.</p><p>El FIX es del Banco de México y es solo una referencia: un único precio, sin separar compra y venta. Tu banco o casa de cambio te dará otro precio, y lo que pagaste o recibiste la última vez puede incluir su margen. Lo que escribes se queda en tu celular.</p></details>
 </div></div>
 <div class="pulsa"><button id="hoy" hidden>Volver al último</button><button id="ver" aria-expanded="false" aria-controls="datos">Ver detalle</button></div>
 </section></main>
@@ -109,26 +110,25 @@ function pinta(){
   const{prom,nivel}=normal(),yo=fin?mio[modo]:0,base=yo||prom,d=a.v-base,x=cant(Math.abs(d)*monto),nada=Math.abs(d)*monto<.5;
   const dir=yo?(Math.abs(d/yo)<IGUAL?0:Math.sign(d)):nivel,k=dir+1;
   $('app').className=['baja','','sube'][k]+(abierto?' abierto':'');
-  const F=yo?(recibe?['Rinde menos que tu último cambio.','Rinde igual que tu último cambio.','Rinde más que tu último cambio.']:['Más barato que tu última compra.','Igual que tu última compra.','Más caro que tu última compra.'])
-    :recibe?(fin?['Rinde menos de lo normal.','Rinde lo normal.','Rinde más de lo normal.']:['Rendía menos de lo normal.','Rendía lo normal.','Rendía más de lo normal.'])
+  const F=yo?(recibe?['Más bajo que tu última venta.','Igual que tu última venta.','Más alto que tu última venta.']:['Más barato que tu última compra.','Igual que tu última compra.','Más caro que tu última compra.'])
     :fin?['Está bajo.','Está normal.','Está alto.']:['Estaba bajo.','Estaba normal.','Estaba alto.'];
   $('frase').textContent=F[k];
   const mas=d>0?'más':'menos',contra=yo?'':fin?' que el promedio de los últimos 3 meses':' que el promedio de los 3 meses previos';
-  const verbo=recibe?`Por ${N} dólares ${fin?'recibes':'recibías'}`:yo?`Ahora ${N} dólares cuestan`:`Comprar ${N} dólares ${fin?'cuesta':'costaba'}`;
-  $('detalle').textContent=(yo?`${recibe?'Cambiaste':'Compraste'} a ${peso(yo)}. `:'')+(nada||yo&&!dir?`${verbo} casi lo mismo${contra}.`:`${verbo} ${x} ${mas}${contra}.`);
+  const verbo=recibe?(yo?`Ahora por ${N} dólares recibes`:`Por ${N} dólares ${fin?'recibes':'recibías'}`):yo?`Ahora ${N} dólares cuestan`:`Comprar ${N} dólares ${fin?'cuesta':'costaba'}`;
+  $('detalle').textContent=(yo?`${recibe?'Vendiste':'Compraste'} a ${peso(yo)}. `:'')+(nada||yo&&!dir?`${verbo} casi lo mismo${contra}.`:`${verbo} ${x} ${mas}${contra}.`);
   const c=a.v-S[i-1].v,ct=Math.round(Math.abs(c)*100),cuando=esHoy?'Hoy':`El ${DIAS[a.f.getDay()]}`;
   const mov=ct?`${cuando} ${c>0?'subió':'bajó'} ${ct} centavo${ct>1?'s':''}.`:`${cuando} casi no se movió.`;
   $('aviso').textContent=fin&&(t-a.f)/864e5>6?`Ojo: el último dato es del ${largo(a.f)}.`:'';
   $('nota').textContent=mov;
-  $('precio').textContent=`FIX ${peso(a.v)} · ${DIAS[a.f.getDay()].slice(0,3)} ${a.f.getDate()} ${MES[a.f.getMonth()].slice(0,3)}`;
+  $('precio').textContent=peso(a.v);$('fecha').textContent=`FIX · ${DIAS[a.f.getDay()].slice(0,3)} ${a.f.getDate()} ${MES[a.f.getMonth()].slice(0,3)}`;
   $('mes').textContent=cambio(hace(mesAntes(a.f,1)));
   for(const m of['compro','recibo'])$(m).setAttribute('aria-pressed',m===modo);
   $('punto').style.left=`clamp(12px,${X(i)}%,calc(100% - 12px))`;$('punto').style.top=Y(a.v)+'%';$('punto').hidden=false;
-  $('linea').style.top=Math.max(4,Math.min(92,Y(base)))+'%';$('linea').hidden=false;$('linea').firstElementChild.textContent=yo?`${recibe?'Tu cambio':'Tu compra'} ${peso(yo)}`:`Promedio ${peso(prom)}`;
+  $('linea').style.top=Math.max(4,Math.min(92,Y(base)))+'%';$('linea').hidden=false;$('linea').firstElementChild.textContent=yo?`${recibe?'Tu venta':'Tu compra'} ${peso(yo)}`:`Promedio ${peso(prom)}`;
   $('dia').value=i;$('dia').setAttribute('aria-valuetext',`${largo(a.f)}, ${peso(a.v)}`);
   $('hoy').hidden=fin;
 }
-const campo=()=>{$('mio').value=mio[modo]?mio[modo].toFixed(2):'';$('mio-l').textContent=modo==='recibo'?'Último cambio':'Última compra'};
+const campo=()=>{$('mio').value=mio[modo]?mio[modo].toFixed(2):'';$('mio-l').textContent=modo==='recibo'?'Última venta':'Última compra'};
 let abierto=false;$('datos').inert=true;
 function abre(si){
   if(!S.length||si===abierto)return;
