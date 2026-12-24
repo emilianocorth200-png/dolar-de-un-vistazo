@@ -22,50 +22,67 @@ button,input{font:inherit;color:inherit}
 main{min-height:100%;display:flex;flex-direction:column}
 </style></head><body><main id="app">
 <style>
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px max(5vw,20px) 0}
-.modo{display:flex;background:#222;border-radius:99px;padding:3px}
-.modo button{border:0;background:none;border-radius:99px;min-height:44px;padding:0 18px;color:var(--dim);cursor:pointer}
-.modo [aria-pressed=true]{background:var(--ink);color:#0c0c0c;font-weight:600}
-#precio{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-#precio small{display:block;font-weight:400;color:var(--dim);font-size:14px}
-.voz{padding:clamp(28px,6vh,64px) max(5vw,20px) 24px}
-h1{font:800 clamp(56px,15vw,128px)/.92 "Sofia Sans Condensed","Arial Narrow",sans-serif;letter-spacing:-.015em;margin:0 0 20px;max-width:9em;text-wrap:balance}
-.voz p{margin:0;font-size:clamp(18px,2.4vw,22px);max-width:34em}
-#nota{color:var(--dim);margin-top:6px!important}
+main{min-height:100dvh;overflow-x:clip}
+header{padding:22px max(6vw,22px) 0}
+#precio{color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums}
+.voz{padding:clamp(28px,7vh,72px) max(6vw,22px) 28px}
+h1{font:800 clamp(64px,19vw,150px)/.9 "Sofia Sans Condensed","Arial Narrow",sans-serif;letter-spacing:-.015em;margin:0 0 18px;max-width:8em;text-wrap:balance}
+.voz p{margin:0;font-size:clamp(18px,2.4vw,22px);max-width:26em;text-wrap:pretty}
+#aviso{color:var(--dim);margin-top:8px!important}#aviso:empty{display:none}
 </style>
-<header>
-<div class="modo" role="group" aria-label="Qué haces con dólares"><button id="compro" aria-pressed="true">Compro</button><button id="recibo" aria-pressed="false">Recibo</button></div>
-<div id="precio"></div>
-</header>
-<section class="voz" aria-live="polite"><h1 id="frase">Un segundo…</h1><p id="detalle"></p><p id="nota"></p></section>
+<header><div id="precio"></div></header>
+<section class="voz" aria-live="polite"><h1 id="frase">Un segundo…</h1><p id="detalle"></p><p id="aviso"></p></section>
 <style>
-.graf{position:relative;flex:1 0 210px;margin-top:auto;touch-action:pan-y}
-.graf svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* Abrir: 1) la gráfica se estira hacia arriba, 2) los datos entran por los lados. Cerrar: al revés. */
+.suelo{margin-top:auto}
+.graf{position:relative;height:28dvh;transition:height .55s cubic-bezier(.5,0,.2,1) .22s;touch-action:pan-y;cursor:pointer}
+.abierto .graf{height:33dvh;transition:height .7s cubic-bezier(.2,.8,.2,1);cursor:default}
+.graf svg{position:absolute;inset:0;width:100%;height:calc(100% + 1px);display:block}
 .graf path{fill:var(--c);transition:fill .25s}
 #punto{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--ink);border:4px solid #0c0c0c;pointer-events:none}
 #linea{position:absolute;left:0;right:0;border-top:2px dashed #f6f4ef;pointer-events:none}
-#linea[hidden]{display:none}
-#linea span{position:absolute;left:max(5vw,20px);bottom:6px;background:#0c0c0c;padding:2px 8px;border-radius:6px;font-size:14px;font-variant-numeric:tabular-nums}
-#dia{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+#linea span{position:absolute;left:max(6vw,22px);bottom:6px;background:#0c0c0c;padding:2px 8px;border-radius:6px;font-size:14px;font-variant-numeric:tabular-nums}
+#punto,#linea{opacity:0;transition:opacity .2s}.abierto :is(#punto,#linea){opacity:1;transition:opacity .4s .55s}
+#dia{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}#dia:disabled{pointer-events:none}
 .graf:has(:focus-visible){outline:3px solid var(--ink);outline-offset:-3px}
-.pie{background:var(--c);color:#0c0c0c;transition:background .25s;padding:0 max(5vw,20px) 22px}
-.ayuda{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;font-size:15px}
-#hoy{border:0;background:#0c0c0c;color:var(--ink);border-radius:99px;min-height:44px;padding:0 18px;cursor:pointer}
-.fila{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;border-top:2px solid #0c0c0c;padding-top:14px}
+.pie,.pulsa{background:var(--c);color:#0c0c0c;transition:background .25s;padding:0 max(6vw,22px)}
+.pie{padding:0;display:grid;grid-template-rows:0fr;transition:background .25s,grid-template-rows .55s cubic-bezier(.5,0,.2,1) .22s}
+.abierto .pie{grid-template-rows:1fr;transition:background .25s,grid-template-rows .7s cubic-bezier(.2,.8,.2,1)}
+.datos{overflow:hidden;padding-inline:max(6vw,22px);visibility:hidden;transition:visibility 0s .8s}
+.abierto .datos{visibility:visible;transition:none}
+.izq,.der{opacity:0;transition:transform .25s ease-in,opacity .25s}
+.izq{transform:translateX(-70vw)}.der{transform:translateX(70vw)}
+.abierto :is(.izq,.der){transform:none;opacity:1;transition:transform .6s cubic-bezier(.16,1,.3,1),opacity .35s;transition-delay:calc(.5s + var(--n,0)*.07s)}
+.alto{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px}
+#nota{font-weight:600}
+.modo{display:flex;background:#0c0c0c;border-radius:99px;padding:3px;flex:none}
+.modo button{border:0;background:none;border-radius:99px;min-height:44px;padding:0 15px;color:#cfcac0;cursor:pointer}
+.modo [aria-pressed=true]{background:var(--ink);color:#0c0c0c;font-weight:600}
+.fila{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-top:18px}
 .fila label,.fila span{display:block;font-size:14px}
 .fila b,.fila input{font-size:clamp(17px,4.6vw,24px);font-weight:600;font-variant-numeric:tabular-nums}
-.fila input{width:100%;min-height:44px;margin:-6px 0;padding:0;border:0;border-bottom:2px dashed #0c0c0c;border-radius:0;background:none;color:#0c0c0c}
+.fila b{display:block;line-height:32px}
+.fila input{width:100%;height:44px;margin:-6px 0;padding:0;border:0;border-bottom:2px dashed #0c0c0c;border-radius:0;background:none;color:#0c0c0c}
 .fila input::placeholder{color:#0c0c0c;opacity:.75;font-weight:400;font-size:16px}
-.fila input:focus-visible{outline:0;border-bottom-style:solid}#hoy:focus-visible{outline-color:#0c0c0c}
-.como{margin-top:14px;font-size:15px}.como summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px;list-style:none}.como summary::-webkit-details-marker{display:none}.como summary:focus-visible{outline-color:#0c0c0c}.como p{margin:0 0 6px;max-width:60em}
-.legal{font-size:14px;margin:8px 0 0;max-width:60em}
+.fila input:focus-visible{outline:0;border-bottom-style:solid}
+.como{margin-top:8px;font-size:15px}
+.como summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px;list-style:none}
+.como summary::-webkit-details-marker{display:none}
+.como p{margin:0 0 10px;max-width:60em}
+.pie :focus-visible,.pulsa :focus-visible{outline-color:#0c0c0c}
+.pulsa{display:flex;justify-content:center;gap:10px;padding-top:4px;padding-bottom:22px;margin-top:-1px}
+.pulsa button{border:0;background:#0c0c0c;color:var(--ink);border-radius:99px;min-height:48px;padding:0 24px;font-weight:600;cursor:pointer}
+#hoy{background:none;color:#0c0c0c;box-shadow:inset 0 0 0 2px #0c0c0c}
+[hidden]{display:none!important}
 </style>
-<div class="graf"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="area"/></svg><div id="linea" hidden><span></span></div><div id="punto" hidden></div><input id="dia" type="range" aria-label="Día que se muestra"></div>
-<section class="pie">
-<div class="ayuda"><span id="ayuda">Desliza la gráfica para ver otros días</span><button id="hoy" hidden>Volver al último</button></div>
-<div class="fila"><div><label for="monto">Dólares</label><input id="monto" inputmode="numeric" autocomplete="off" value="1,000"></div><div><label for="mio" id="mio-l">Última compra</label><input id="mio" inputmode="decimal" autocomplete="off" placeholder="¿A cuánto?"></div><div><span>En un mes</span><b id="mes">–</b></div></div>
-<details class="como"><summary>¿Cómo lo calculamos?</summary><p>Comparamos el FIX de hoy con los de los últimos 3 meses. Está alto si supera por lo menos al 75% de esos días, y bajo si queda por debajo de al menos el 75%. Describe lo que ya pasó: no dice cuánto debería valer el dólar ni qué hará después.</p></details>
-<p class="legal">Tipo de cambio FIX del Banco de México, solo como referencia. Tu banco o casa de cambio te dará otro precio, y lo que pagaste en tu última compra puede incluir su margen. Lo que escribes se queda en tu celular.</p>
+<section class="suelo">
+<div class="graf" id="graf"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="area"/></svg><div id="linea" hidden><span></span></div><div id="punto" hidden></div><input id="dia" type="range" aria-label="Día que se muestra" disabled></div>
+<div class="pie"><div class="datos" id="datos">
+<div class="alto"><span class="izq" id="nota"></span><div class="modo der" role="group" aria-label="Qué haces con dólares"><button id="compro" aria-pressed="true">Compro</button><button id="recibo" aria-pressed="false">Recibo</button></div></div>
+<div class="fila"><div class="izq" style="--n:1"><label for="monto">Dólares</label><input id="monto" inputmode="numeric" autocomplete="off" value="1,000"></div><div class="der" style="--n:2"><label for="mio" id="mio-l">Última compra</label><input id="mio" inputmode="decimal" autocomplete="off" placeholder="¿A cuánto?"></div><div class="der" style="--n:1"><span>En un mes</span><b id="mes">–</b></div></div>
+<details class="como izq" style="--n:3"><summary>¿Cómo lo calculamos?</summary><p>Comparamos el FIX de hoy con los de los últimos 3 meses. Está alto si supera por lo menos al 75% de esos días, y bajo si queda por debajo de al menos el 75%. Describe lo que ya pasó: no dice cuánto debería valer el dólar ni qué hará después.</p><p>El FIX es del Banco de México y es solo una referencia. Tu banco o casa de cambio te dará otro precio, y lo que pagaste en tu última compra puede incluir su margen. Lo que escribes se queda en tu celular.</p></details>
+</div></div>
+<div class="pulsa"><button id="hoy" hidden>Volver al último</button><button id="ver" aria-expanded="false" aria-controls="datos">Ver detalle</button></div>
 </section></main>
 <script>
 {
@@ -91,7 +108,7 @@ function pinta(){
   const a=S[i],fin=i===S.length-1,t=new Date(),esHoy=a.f.toDateString()===t.toDateString(),recibe=modo==='recibo',N=num(monto);
   const{prom,nivel}=normal(),yo=fin?mio[modo]:0,base=yo||prom,d=a.v-base,x=cant(Math.abs(d)*monto),nada=Math.abs(d)*monto<.5;
   const dir=yo?(Math.abs(d/yo)<IGUAL?0:Math.sign(d)):nivel,k=dir+1;
-  $('app').className=['baja','','sube'][k];
+  $('app').className=['baja','','sube'][k]+(abierto?' abierto':'');
   const F=yo?(recibe?['Rinde menos que tu último cambio.','Rinde igual que tu último cambio.','Rinde más que tu último cambio.']:['Más barato que tu última compra.','Igual que tu última compra.','Más caro que tu última compra.'])
     :recibe?(fin?['Rinde menos de lo normal.','Rinde lo normal.','Rinde más de lo normal.']:['Rendía menos de lo normal.','Rendía lo normal.','Rendía más de lo normal.'])
     :fin?['Está bajo.','Está normal.','Está alto.']:['Estaba bajo.','Estaba normal.','Estaba alto.'];
@@ -101,16 +118,25 @@ function pinta(){
   $('detalle').textContent=(yo?`${recibe?'Cambiaste':'Compraste'} a ${peso(yo)}. `:'')+(nada||yo&&!dir?`${verbo} casi lo mismo${contra}.`:`${verbo} ${x} ${mas}${contra}.`);
   const c=a.v-S[i-1].v,ct=Math.round(Math.abs(c)*100),cuando=esHoy?'Hoy':`El ${DIAS[a.f.getDay()]}`;
   const mov=ct?`${cuando} ${c>0?'subió':'bajó'} ${ct} centavo${ct>1?'s':''}.`:`${cuando} casi no se movió.`;
-  $('nota').textContent=fin&&(t-a.f)/864e5>6?`Ojo: el último dato es del ${largo(a.f)}.`:(yo?`Frente a los últimos 3 meses está ${['bajo','normal','alto'][nivel+1]}. `:'')+mov;
-  $('precio').innerHTML='';$('precio').append(peso(a.v),Object.assign(document.createElement('small'),{textContent:`${DIAS[a.f.getDay()].slice(0,3)} ${a.f.getDate()} ${MES[a.f.getMonth()].slice(0,3)}`}));
+  $('aviso').textContent=fin&&(t-a.f)/864e5>6?`Ojo: el último dato es del ${largo(a.f)}.`:'';
+  $('nota').textContent=mov;
+  $('precio').textContent=`FIX ${peso(a.v)} · ${DIAS[a.f.getDay()].slice(0,3)} ${a.f.getDate()} ${MES[a.f.getMonth()].slice(0,3)}`;
   $('mes').textContent=cambio(hace(mesAntes(a.f,1)));
   for(const m of['compro','recibo'])$(m).setAttribute('aria-pressed',m===modo);
   $('punto').style.left=`clamp(12px,${X(i)}%,calc(100% - 12px))`;$('punto').style.top=Y(a.v)+'%';$('punto').hidden=false;
   $('linea').style.top=Math.max(4,Math.min(92,Y(base)))+'%';$('linea').hidden=false;$('linea').firstElementChild.textContent=yo?`${recibe?'Tu cambio':'Tu compra'} ${peso(yo)}`:`Promedio ${peso(prom)}`;
   $('dia').value=i;$('dia').setAttribute('aria-valuetext',`${largo(a.f)}, ${peso(a.v)}`);
-  $('hoy').hidden=fin;$('ayuda').textContent=fin?'Desliza la gráfica para ver otros días':'Así estaba ese día';
+  $('hoy').hidden=fin;
 }
 const campo=()=>{$('mio').value=mio[modo]?mio[modo].toFixed(2):'';$('mio-l').textContent=modo==='recibo'?'Último cambio':'Última compra'};
+let abierto=false;$('datos').inert=true;
+function abre(si){
+  if(!S.length||si===abierto)return;
+  abierto=si;if(!si)i=S.length-1;
+  $('dia').disabled=!si;$('datos').inert=!si;$('ver').setAttribute('aria-expanded',si);$('ver').textContent=si?'Ocultar':'Ver detalle';
+  if(!si){document.querySelector('.como').open=false;scrollTo({top:0,behavior:'smooth'})}
+  pinta();
+}
 let lo,hi;const X=k=>(k-ini)/(S.length-1-ini)*100,Y=v=>12+(hi-v)/(hi-lo)*68;
 function arranca(d){
   S=d.map(([f,v])=>({f:fecha(f),v:+v}));i=S.length-1;ini=Math.max(1,S.length-VENTANA);
@@ -120,9 +146,14 @@ function arranca(d){
   $('dia').addEventListener('input',e=>{i=+e.target.value;pinta()});
   $('hoy').addEventListener('click',()=>{i=S.length-1;pinta();$('dia').focus({preventScroll:true})});
   for(const m of['compro','recibo'])$(m).addEventListener('click',()=>{modo=m;guardar('modo',m);campo();pinta()});
+  $('ver').addEventListener('click',()=>abre(!abierto));
+  $('graf').addEventListener('click',()=>abre(true));
   $('monto').addEventListener('input',e=>{const n=+e.target.value.replace(/\D/g,'').slice(0,7);e.target.value=n?num(n):'';if(n){monto=n;guardar('monto',n);pinta()}});
-  $('mio').addEventListener('input',e=>{e.target.value=e.target.value.replace(',','.').replace(/[^\d.]/g,'').slice(0,7);mio[modo]=vale(+e.target.value);guardar('mio-'+modo,mio[modo]);i=S.length-1;pinta()});
+  $('mio').addEventListener('input',e=>{e.target.value=e.target.value.replace(',','.').replace(/[^\d.]/g,'').slice(0,7)});
+  // se aplica al terminar de escribir, para que la frase no brinque
+  $('mio').addEventListener('change',e=>{mio[modo]=vale(+e.target.value);guardar('mio-'+modo,mio[modo]);i=S.length-1;pinta();scrollTo({top:0,behavior:'smooth'})});
   $('mio').addEventListener('blur',campo);
+  for(const c of['mio','monto'])$(c).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
   $('monto').addEventListener('blur',e=>e.target.value=num(monto));
 }
 fetch('fix.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(arranca).catch(()=>{$('frase').textContent='No hay dato.';$('detalle').textContent='No se pudo cargar el tipo de cambio. Vuelve a abrir la app en un momento.'});
